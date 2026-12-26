@@ -13,7 +13,7 @@ function texturas(){const N=TXN,out=new Uint8Array(N*N*4*4),n=ruidoP(977),fbm=(x
  const CON=[[0,0,128,128,.2],[128,0,128,128,.7],[0,128,128,128,.55],[128,128,128,128,.35]],CAS=[[0,0,96,72,.3],[96,0,160,72,.7],[0,72,160,104,.55],[160,72,96,56,.15],[160,128,96,48,.85],[0,176,64,80,.65],[64,176,112,80,.25],[176,176,80,80,.5]];
  for(let c=0;c<4;c++){const H=new Float32Array(N*N),B=new Float32Array(N*N);
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i/N,y=j/N,k=j*N+i,g=fbm(x,y,8,4);let h,b;
-   if(c===0){const f=n(x,y,96)*.5+n(x,y,48)*.5,ra=Math.abs(fbm(x,y,4,4)-.5),tr=lin(ra,.012)*(n(x,y,3)>.5?1:0);h=f*.55+g*.35-tr*.9;b=f*.6+g*.4-tr*.35}
+   if(c===0){const f=n(x,y,96)*.5+n(x,y,48)*.5,ra=Math.abs(fbm(x,y,4,4)-.5),tr=lin(ra,.008)*(n(x,y,3)>.62?1:0);h=f*.45+g*.35-tr*.6;b=f*.6+g*.4-tr*.35}
    else if(c===1){const[d,q]=placa(i,j,CON),pf=Math.hypot((i&127)-64,(j&127)-64),f=n(x,y,64),fu=lin(Math.max(Math.abs(Math.abs((i&127)-64)-46),Math.abs(Math.abs((j&127)-64)-46)),4);h=Math.min(1,d/4)*.8+f*.12+g*.35-fu*.5;b=.5+(q-.5)*.35+(g-.5)*.7+(f-.5)*.25-(d<2?.3:0)}
    else if(c===2){let r=0,a=.5,p=4;for(let o=0;o<5;o++){r+=a*(1-Math.abs(n(x,y,p)*2-1));a*=.5;p*=2}h=r*1.6;b=r*.75+g*.25}
    else{const[d,q]=placa(i,j,CAS),re=(d>5&&d<9&&((i%16)<3&&(j%16)<3))?1:0;h=Math.min(1,d/3)*.7+re*.5+g*.10;b=.5+(q-.5)*.55+(g-.5)*.35-(d<2?.35:0)}
@@ -25,4 +25,8 @@ const TEXTURA=`uniform highp sampler2DArray relevo;in vec3 op,on;
 vec4 mat(int m,vec2 u,out vec2 q,out float forca){vec3 p=TM>0?op:wp,a=abs(TM>0?on:vn);vec2 d=a.y>a.x&&a.y>a.z?p.xz:a.x>a.z?p.zy:p.xy;float c=1.,e=.25;forca=1.;
  if(m==1){d=u;c=0.;e=.22;}else if(m==2){d=vec2(u.x,u.y*2.);e=.25;}else if(m==16){c=2.;e=.055;}else if(m==7){c=2.;e=.012;}else if(m==3){e=.11;}else if(m==8){d=vec2(u.x*4.,u.y);e=.167;}
  if(TM>0){c=3.;e=.36;}q=d*e;return texture(relevo,vec3(q,c));}
+`;
+// ---------- 2. normal mapping ----------
+// base tangente tirada das derivadas da posição e da coordenada de textura
+const RELEVO=`mat3 base(vec3 n,vec3 p,vec2 q){vec3 a=dFdx(p),b=dFdy(p);vec2 c=dFdx(q),d=dFdy(q);vec3 x=cross(b,n),y=cross(n,a),t=x*c.x+y*d.x,s=x*c.y+y*d.y;float k=inversesqrt(max(max(dot(t,t),dot(s,s)),1e-20));return mat3(t*k,s*k,n);}
 `;
