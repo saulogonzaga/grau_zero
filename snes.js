@@ -6,13 +6,13 @@ ${TEXTURA}${RELEVO}float bar(float x,float w){float f=fwidth(x),d=abs(fract(x)-.
 float st(float e,float x){return clamp((x-e)/max(fwidth(x),1e-4)+.5,0.,1.);}
 vec3 hx(int h){return vec3(h>>16&255,h>>8&255,h&255)/255.;}
 vec3 rp(int a,int b,int c,int d,int e,float L){float i=floor(clamp(L,0.,.999)*5.);return hx(i<1.?a:i<2.?b:i<3.?c:i<4.?d:e);}
-${VERNIZ}vec3 team(int t,bool ac,float L){
+${VERNIZ}${REFLEXO}vec3 team(int t,bool ac,float L){
  if(t==1)return ac?rp(0x3a0a22,0x7c1234,0xbe2238,0xf0503c,0xffa468,L):rp(0x2c3158,0x5a669c,0x94a4d0,0xccd8f0,0xffffff,L);
  if(t==2)return ac?rp(0x10183c,0x1c3068,0x2c509c,0x4c80d0,0x8cc0f8,L):rp(0x5c2008,0xa04808,0xe08010,0xf8b828,0xfff080,L);
  if(t==3)return ac?rp(0x383850,0x686c88,0xa0a8c0,0xd8e0e8,0xffffff,L):rp(0x043430,0x086050,0x109070,0x38c890,0xa0f8c0,L);
  return ac?rp(0x402808,0x805818,0xc09030,0xf0c858,0xfff8b0,L):rp(0x38082c,0x701040,0xb01c48,0xe84858,0xff9890,L);}
 void main(){
- vec3 n=normalize(vn);int m=int(vm.x+.5);if(m==11)discard;float dist=length(wp-cam),b=vm.y,em=0.;vec2 u=vuv,tq;vec3 C;float tf;vec4 tx=mat(m,u,tq,tf);
+ vec3 n=normalize(vn);int m=int(vm.x+.5);if(m==11)discard;if(RP==1&&(m==1||m==7||m==6||m==12||m==13||m==14||dot(wp-pP,pN)<.03))discard;float dist=length(wp-cam),b=vm.y,em=0.;vec2 u=vuv,tq;vec3 C;float tf;vec4 tx=mat(m,u,tq,tf);
  mat3 tb=base(n,wp,tq);vec2 rx=(tx.rg*2.-1.)*(m==1?.55:m==2?.85:m==3?.6:m==16?.9:TM>0?(b<.1?0.:.38):.8);vec3 nb=normalize(tb*vec3(rx,1.)),lz=TM>0?key:normalize(A==0?vec3(-.55,.62,.48):A==1?vec3(-.7,.45,-.3):vec3(.3,.8,.45));
  mat3 tu=base(n,wp,vuv);vec3 dc=tu[0]+n*1e-4;
  float df=max(dot(nb,lz),0.),L=.12+.88*df,rl=df-max(dot(n,lz),0.);float k=floor(vm.z*255.+.5);
@@ -43,9 +43,10 @@ void main(){
  if(em<.2&&m!=11&&m!=14){vec2 g=m==1?vec2(.34,.30):m==2?vec2(.30,.24):m==3?vec2(.16,.20):m==16?vec2(.45,.25):m==7?vec2(.3,.3):TM>0?vec2(b<.1?0.:.16,.05):vec2(.26,.22);float q=(tx.b-.5)*g.x*2.+(tx.a-.5)*g.y;C*=1.+floor(q*12.+.5)/12.;
   if(m==1||m==2||m==7||m==8){if(m==8)rl=dot(nb-n,normalize(cam-wp+vec3(0,6,0)));C*=1.+clamp(floor(rl*(m==1?1.5:1.7)*10.+.5)/10.,-.5,.6);}}
  if(TM>0&&(m==0||m==9)){float br;vec3 cv=m==9&&fwidth(u.x)>1e-5?normalize(dc)*(fract(u.x)-.5)*1.15:vec3(0);C=verniz(C,n,cv,br);em=max(em,br*.8);}
+ if(m==1&&RP==0){float po=smoothstep(.50,.62,tx.a*.55+no(wp.xz*.085)*.5),br,ti=step(.62,dot(C,vec3(.3,.6,.1)));C=reflexo(C,n,rx,po,ti,br);em=max(em,br*.5);}
  float fg=(1.-exp(-dist/(A==0?520.:A==1?700.:430.)))*(em>.6?.5:em>.2?.7:1.);fg=floor(fg*7.)/7.;vec3 HZ=hx(A==0?0xe88878:A==1?0x604888:0x24586c);C=mix(C,HZ,fg*(A==1?.8:.92));if(m==7)C=mix(C,HZ,smoothstep(80.,700.,dist)*.6);
  o0=vec4(C,em);o1=vec4(n*.5+.5,TM>0?(m==4?.8:.95):em*.4);}`;
-const SKY_S=K=>HEAD+`uniform sampler2D g0,g1,gd,lz;uniform vec2 R;uniform vec3 cR,cU,cF,sunA;uniform vec2 tf;out vec4 o;
+const SKY_S=K=>HEAD+`uniform sampler2D g0,g1,gd,lz;uniform int LI;uniform vec2 R;uniform vec3 cR,cU,cF,sunA;uniform vec2 tf;out vec4 o;
 vec3 hx(int h){return vec3(h>>16&255,h>>8&255,h&255)/255.;}
 float fbm(vec2 p){return no(p)*.5+no(p*2.1+7.)*.27+no(p*4.3+3.)*.15+no(p*9.1)*.08;}
 vec3 gr(float t){vec3 c[8];
@@ -77,7 +78,7 @@ vec3 sky(vec3 d){float el=d.y/max(length(d.xz),.05),az=atan(d.x,d.z),x=az-atan(s
 // amplia a passada de luz escolhendo os vizinhos de mesma profundidade
 vec2 luz(ivec2 p,float z){ivec2 b=p/${K};vec2 s=vec2(0);float k=0.;for(int j=0;j<2;j++)for(int i=0;i<2;i++){ivec2 q=clamp(b+ivec2(i,j)*((p%${K})*2-${K-1}),ivec2(0),ivec2(${SW-1},${SH-1}));vec4 a=texelFetch(lz,q,0);float w=max(0.,1.-abs(a.b*300.+a.a*300./255.-min(z,299.))/(.2+z*.04))*(i+j==0?3.:1.)+1e-4;s+=a.rg*w;k+=w;}return s/k;}
 void main(){ivec2 p=ivec2(gl_FragCoord.xy);float d=texelFetch(gd,p,0).r;if(d>=.999999){vec2 q=(gl_FragCoord.xy/R*2.-1.)*tf;o=vec4(sky(normalize(cF+cR*q.x+cU*q.y)),0.);return;}
- float a=texelFetch(g1,p,0).a,z=700./(1400.-d*1399.5);vec4 g=texelFetch(g0,p,0);vec2 l=luz(p,z);
+ float a=texelFetch(g1,p,0).a,z=700./(1400.-d*1399.5);vec4 g=texelFetch(g0,p,0);if(LI==0){o=g;return;}vec2 l=luz(p,z);
  // luz indireta (oclusão) puxa para o tom frio da pista; o que emite luz não escurece
  float ve=(1.-smoothstep(.15,.5,g.a))*exp(-z/420.);vec3 fr=A==0?vec3(.42,.32,.62):A==1?vec3(.34,.28,.58):vec3(.28,.40,.58);
  if(a>.9)l=mix(l,vec2(1),vec2(.5,.35));

@@ -25,7 +25,7 @@ function texturas(){const N=TXN,out=new Uint8Array(N*N*4*4),n=ruidoP(977),fbm=(x
 const TEXTURA=`uniform highp sampler2DArray relevo;in vec3 op,on;
 vec4 mat(int m,vec2 u,out vec2 q,out float forca){vec3 p=TM>0?op:wp,a=abs(TM>0?on:vn);vec2 d=a.y>a.x&&a.y>a.z?p.xz:a.x>a.z?p.zy:p.xy;float c=1.,e=.25;forca=1.;
  if(m==1){d=u;c=0.;e=.22;}else if(m==2){d=vec2(u.x,u.y*2.);e=.25;}else if(m==16){c=2.;e=.055;}else if(m==7){c=2.;e=.012;}else if(m==3){e=.11;}else if(m==8){d=vec2(u.x*4.,u.y);e=.167;}
- if(TM>0){c=3.;e=.36;}q=d*e;return texture(relevo,vec3(q,c));}
+ if(TM>0){c=3.;e=.21;}q=d*e;return texture(relevo,vec3(q,c));}
 `;
 // ---------- 2. normal mapping ----------
 // base tangente tirada das derivadas da posição e da coordenada de textura
@@ -73,4 +73,16 @@ vec3 verniz(vec3 C,vec3 n,vec3 t,out float br){vec3 v=normalize(cam-wp),h=normal
  // soma o reflexo em vez de misturar: a pintura continua saturada por baixo do verniz
  br=smoothstep(.45,.6,pow(nh,130.));f=floor(clamp(f,0.,.75)*7.+.45)/7.;float largo=floor(pow(nh,16.)*3.+.4)/3.;
  return mix(min(C*(1.-f*.45)+ambiente(r)*f*.75+C*largo*.45+largo*.05,vec3(1)),vec3(1.,1.,.96),br);}
+`;
+// ---------- 6. reflexo planar ----------
+// a cena é desenhada de novo, espelhada no plano da pista sob a nave; o asfalto lê essa imagem na mesma posição da tela
+const espelho=(P,N)=>{const d=dot(P,N);return{ponto:p=>add(p,N,-2*(dot(p,N)-d)),dir:v=>add(v,N,-2*dot(v,N)),
+ mat:new Float32Array([1-2*N[0]*N[0],-2*N[0]*N[1],-2*N[0]*N[2],0,-2*N[1]*N[0],1-2*N[1]*N[1],-2*N[1]*N[2],0,-2*N[2]*N[0],-2*N[2]*N[1],1-2*N[2]*N[2],0,2*d*N[0],2*d*N[1],2*d*N[2],1])}};
+const mul4=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o};
+const REFLEXO=`uniform sampler2D rfl;uniform int RP;uniform vec3 pP,pN;uniform vec2 RR;
+vec3 reflexo(vec3 C,vec3 n,vec2 rel,float poca,float tinta,out float br){float h=dot(wp-pP,pN),dist=length(wp-cam),nv=max(dot(normalize(cam-wp),n),0.);
+ // fora do plano (curvas inclinadas e subidas) o espelho perde validade e some aos poucos
+ float ok=exp(-abs(h)*.55)*smoothstep(.90,.985,dot(n,pN))*(1.-smoothstep(90.,170.,dist)),lisa=A==2?mix(.45,1.,poca):mix(.55,.9,poca);
+ float k=ok*(.10+(A==2?1.05:.62)*pow(1.-nv,2.5))*lisa*(1.-.55*tinta);vec2 s=gl_FragCoord.xy/RR+rel*vec2(.020,.045)*(1.2-poca);float e=(1.15-poca)*.012;
+ vec4 r=texture(rfl,s)*.4+texture(rfl,s+vec2(0.,e))*.3+texture(rfl,s-vec2(0.,e))*.3;br=k*r.a;return mix(C,r.rgb+C*.25,k);}
 `;
