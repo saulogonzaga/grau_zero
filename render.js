@@ -96,17 +96,19 @@ function Renderer(cv){const gl=cv.getContext('webgl2',{antialias:false,alpha:fal
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);att(gl.COLOR_ATTACHMENT0,c0);att(gl.COLOR_ATTACHMENT1,c1);att(gl.DEPTH_ATTACHMENT,dp);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.bindFramebuffer(gl.FRAMEBUFFER,f2);att(gl.COLOR_ATTACHMENT0,fin);
  const hc=document.createElement('canvas');hc.width=W;hc.height=H;const hx=hc.getContext('2d',{willReadFrequently:true}),ht=tex();
  const I=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
- let VPm=null,vw=W,vh=H;
- // alvos do visual SNES, criados só quando ele é usado
- function alvosSnes(){if(S2)return S2;GS=prog(VS,FS_S);PS1=prog(QV,SKY_S);PS2=prog(QV,RES_S);const w=SW*SK,h=SH*SK,mt=(f,a,b)=>tex(()=>gl.texStorage2D(gl.TEXTURE_2D,1,f,a,b)),q={c0:mt(gl.RGBA8,w,h),c1:mt(gl.RGBA8,w,h),d:mt(gl.DEPTH_COMPONENT24,w,h),cor:mt(gl.RGBA8,w,h),fim:mt(gl.RGBA8,SW,SH),luts:[],fb:gl.createFramebuffer(),f1:gl.createFramebuffer(),f2:gl.createFramebuffer(),hc:document.createElement('canvas'),ht:tex()};q.hc.width=SW;q.hc.height=SH;q.hx=q.hc.getContext('2d',{willReadFrequently:true});
-  gl.bindFramebuffer(gl.FRAMEBUFFER,q.fb);att(gl.COLOR_ATTACHMENT0,q.c0);att(gl.COLOR_ATTACHMENT1,q.c1);att(gl.DEPTH_ATTACHMENT,q.d);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.bindFramebuffer(gl.FRAMEBUFFER,q.f1);att(gl.COLOR_ATTACHMENT0,q.cor);gl.bindFramebuffer(gl.FRAMEBUFFER,q.f2);att(gl.COLOR_ATTACHMENT0,q.fim);return S2=q}
+ let VPm=null,sn=false,SK=2;
+ // alvos do visual SNES, criados só quando ele é usado; SK = amostras por pixel em cada eixo (2 = nítido, 1 = leve)
+ function alvosSnes(){if(!GS){GS=prog(VS,FS_S);PS1=prog(QV,SKY_S);const hc=document.createElement('canvas');hc.width=SW;hc.height=SH;S2={luts:[],k:0,hc,hx:hc.getContext('2d',{willReadFrequently:true}),ht:tex(),fb:gl.createFramebuffer(),f1:gl.createFramebuffer()}}
+  const q=S2;if(q.k!==SK){q.k=SK;PS2=prog(QV,RES_S(SK));for(const n of['c0','c1','d','cor'])if(q[n])gl.deleteTexture(q[n]);const mt=f=>tex(()=>gl.texStorage2D(gl.TEXTURE_2D,1,f,SW*SK,SH*SK));q.c0=mt(gl.RGBA8);q.c1=mt(gl.RGBA8);q.d=mt(gl.DEPTH_COMPONENT24);q.cor=mt(gl.RGBA8);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,q.fb);att(gl.COLOR_ATTACHMENT0,q.c0);att(gl.COLOR_ATTACHMENT1,q.c1);att(gl.DEPTH_ATTACHMENT,q.d);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.bindFramebuffer(gl.FRAMEBUFFER,q.f1);att(gl.COLOR_ATTACHMENT0,q.cor)}return q}
  const lut=(q,i)=>q.luts[i]??(q.luts[i]=tex(()=>gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1024,32,0,gl.RGBA,gl.UNSIGNED_BYTE,lutSnes(i))));
  const liga=(p,l)=>l.forEach(([n,t],i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(p.u(n),i)});
- return{gl,meshes:MS,get hud(){return vw===W?hx:alvosSnes().hx},
-  visual(v){if(v){alvosSnes();vw=SW;vh=SH}else{vw=W;vh=H}},
+ return{gl,meshes:MS,get hud(){return sn?alvosSnes().hx:hx},
+  visual(v){sn=!!v;if(sn)alvosSnes()},
+  get amostras(){return SK},leve(){if(SK>1){SK=1;return true}return false},
   loadWorld(){fill(WD,worldMesh(),gl.STATIC_DRAW)},
   // cena: {eye,F,up,fov,t,pal,amb,sun,quake,boost,rain,objs:[[malha,matriz,id]],dyn:[...]}
-  draw(c){const F=c.F,Rr=norm(cross(F,c.up)),U=cross(Rr,F),e=c.eye,fy=Math.tan(c.fov/2),sn=vw===SW,fx=fy*(sn?4/3:W/H),n=.5,fa=1400,k=(fa+n)/(fa-n),kk=-2*fa*n/(fa-n);
+  draw(c){const F=c.F,Rr=norm(cross(F,c.up)),U=cross(Rr,F),e=c.eye,fy=Math.tan(c.fov/2),fx=fy*W/H,n=.5,fa=1400,k=(fa+n)/(fa-n),kk=-2*fa*n/(fa-n);
    const VP=VPm=new Float32Array([Rr[0]/fx,U[0]/fy,F[0]*k,F[0],Rr[1]/fx,U[1]/fy,F[1]*k,F[1],Rr[2]/fx,U[2]/fy,F[2]*k,F[2],-dot(Rr,e)/fx,-dot(U,e)/fy,-dot(F,e)*k+kk,-dot(F,e)]);
    fill(DY,new Float32Array(c.dyn),gl.DYNAMIC_DRAW);
    const q=sn?alvosSnes():null,G1_=sn?GS:G1;gl.bindFramebuffer(gl.FRAMEBUFFER,sn?q.fb:fb);gl.viewport(0,0,sn?SW*SK:W,sn?SH*SK:H);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(G1_.p);
@@ -115,10 +117,10 @@ function Renderer(cv){const gl=cv.getContext('webgl2',{antialias:false,alpha:fal
    const go=(b,M,id,tm)=>{if(!b.n)return;if(sn)gl.uniform1i(G1_.u('TM'),tm||0);gl.uniformMatrix4fv(G1_.u('M'),false,M);gl.uniform1f(G1_.u('ID'),id);gl.bindVertexArray(b.v);gl.drawArrays(gl.TRIANGLES,0,b.n)};
    go(WD,I,0);go(DY,I,0);for(const o of c.objs)go(o[0],o[1],o[2]||0,o[3]);
    if(sn){gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(QU);gl.bindFramebuffer(gl.FRAMEBUFFER,q.f1);gl.useProgram(PS1.p);liga(PS1,[['g0',q.c0],['g1',q.c1],['gd',q.d]]);const u=n=>PS1.u(n);gl.uniform1i(u('A'),c.amb);gl.uniform1f(u('T'),c.t);gl.uniform2f(u('R'),SW*SK,SH*SK);gl.uniform3fv(u('cR'),Rr);gl.uniform3fv(u('cU'),U);gl.uniform3fv(u('cF'),F);gl.uniform2f(u('tf'),fx,fy);gl.uniform3fv(u('sunA'),c.sun);gl.drawArrays(gl.TRIANGLES,0,3);
-    gl.bindFramebuffer(gl.FRAMEBUFFER,q.f2);gl.viewport(0,0,SW,SH);const l=lut(q,c.amb);gl.useProgram(PS2.p);liga(PS2,[['src',q.cor],['lut',l],['hud',q.ht]]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,q.hc);gl.uniform1f(PS2.u('T'),c.t);gl.uniform1f(PS2.u('boost'),c.boost);gl.uniform1f(PS2.u('rain'),c.rain);gl.drawArrays(gl.TRIANGLES,0,3);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,q.f2);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);gl.blitFramebuffer(0,0,SW,SH,0,0,cv.width,cv.height,gl.COLOR_BUFFER_BIT,gl.NEAREST);return}
+    gl.bindFramebuffer(gl.FRAMEBUFFER,f2);gl.viewport(0,0,SW,SH);const l=lut(q,c.amb);gl.useProgram(PS2.p);liga(PS2,[['src',q.cor],['lut',l],['hud',q.ht]]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,q.hc);gl.uniform1f(PS2.u('T'),c.t);gl.uniform1f(PS2.u('boost'),c.boost);gl.uniform1f(PS2.u('rain'),c.rain);gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,f2);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);gl.blitFramebuffer(0,0,SW,SH,0,0,cv.width,cv.height,gl.COLOR_BUFFER_BIT,gl.NEAREST);return}
    gl.bindFramebuffer(gl.FRAMEBUFFER,f2);gl.disable(gl.DEPTH_TEST);gl.useProgram(P1.p);[c0,c1,dp,ht].forEach((x,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,x);gl.uniform1i(P1.u(['g0','g1','gd','hud'][i]),i)});gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,hc);
    gl.uniform1i(P1.u('A'),c.amb);gl.uniform1f(P1.u('T'),c.t);gl.uniform2f(P1.u('R'),W,H);gl.uniform3fv(P1.u('cR'),Rr);gl.uniform3fv(P1.u('cU'),U);gl.uniform3fv(P1.u('cF'),F);gl.uniform2f(P1.u('tf'),fx,fy);gl.uniform3fv(P1.u('sunA'),c.sun);gl.uniform3fv(P1.u('dark'),c.pal[0]);gl.uniform3fv(P1.u('light'),c.pal[1]);gl.uniform1f(P1.u('boost'),c.boost);gl.uniform1f(P1.u('rain'),c.rain);
    gl.bindVertexArray(QU);gl.drawArrays(gl.TRIANGLES,0,3);
    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,f2);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);gl.blitFramebuffer(0,0,W,H,0,0,cv.width,cv.height,gl.COLOR_BUFFER_BIT,gl.NEAREST)},
-  project(p){const v=VPm;if(!v)return null;const w=v[3]*p[0]+v[7]*p[1]+v[11]*p[2]+v[15];if(w<1)return null;return[((v[0]*p[0]+v[4]*p[1]+v[8]*p[2]+v[12])/w*.5+.5)*vw,(.5-(v[1]*p[0]+v[5]*p[1]+v[9]*p[2]+v[13])/w*.5)*vh,w]}}}
+  project(p){const v=VPm;if(!v)return null;const w=v[3]*p[0]+v[7]*p[1]+v[11]*p[2]+v[15];if(w<1)return null;return[((v[0]*p[0]+v[4]*p[1]+v[8]*p[2]+v[12])/w*.5+.5)*W,(.5-(v[1]*p[0]+v[5]*p[1]+v[9]*p[2]+v[13])/w*.5)*H,w]}}}

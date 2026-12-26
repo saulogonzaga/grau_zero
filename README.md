@@ -1,6 +1,6 @@
 # Grau Zero
 
-Corrida antigravidade para navegador, no espírito de WipeOut XL, com dois visuais: 1-bit (640×430) e estilo SNES (256×224, paleta fixa por pista).
+Corrida antigravidade para navegador, no espírito de WipeOut XL, com dois visuais: 1-bit em dither e colorido em estilo SNES, com paleta fixa por pista. Os dois rodam em 640×430.
 
 | SNES | 1-bit |
 |---|---|
@@ -34,3 +34,5 @@ No celular, os botões aparecem na tela e a nave acelera sozinha.
 | `jogo.js` | Física, adversárias, armas, HUD 1-bit e menus |
 
 O tamanho das naves (desenho e colisão) é a constante `ESC`, no começo de `jogo.js`.
+
+No visual SNES, a cena é renderizada com 2×2 amostras por pixel. Se o aparelho não der conta, o jogo passa sozinho para 1 amostra (função `ritmo`, em `jogo.js`).
