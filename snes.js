@@ -25,7 +25,7 @@ void main(){
  else if(m==10){C=mix(hx(0xc8d8f0),hx(0x7890c0),bar(u.x/6.,.12));em=.5;}
  else if(m==3){float t=mod(k,3.),pal=mod(floor(k/3.),3.);vec2 c=t<.5?vec2(2.6,3.4):t<1.5?vec2(1.9,8.):vec2(7.,3.);vec2 q=u/c,id=floor(q);float w=bar(q.x,t>1.5?.86:.5)*bar(q.y,t>.5&&t<1.5?.8:.42),r=h1(id+k*7.3),nr=1.-smoothstep(.45,1.,max(fwidth(q.x),fwidth(q.y)));
   float l=L*.95-.10*bar(u.y/20.,.08);if(A==2)C=pal<.5?rp(0x081828,0x102c40,0x1c4858,0x306870,0x509090,l):pal<1.5?rp(0x101438,0x1c2454,0x303c78,0x4c5c98,0x7088b8,l):rp(0x201430,0x382048,0x583060,0x80487c,0xa86c98,l);else C=pal<.5?rp(0x241c48,0x3c2c64,0x5c4084,0x8458a0,0xb078b8,l):pal<1.5?rp(0x182448,0x243c68,0x34588c,0x4c7cac,0x78a8c8,l):rp(0x34183c,0x5c2850,0x8c3c60,0xb85c70,0xe08c88,l);
-  vec3 win=r>.62?(r>.9?hx(0x80f0f8):r>.74?hx(0xf8d868):hx(0xf09840)):C*.55;C=mix(C,win,step(.5,w)*step(.3,nr));}
+  vec3 win=r>.62?(r>.9?hx(0x80f0f8):r>.74?hx(0xf8d868):hx(0xf09840)):C*.55;C=mix(C,win,step(.5,w)*step(.3,nr));if(r>.62)em=.19*step(.5,w)*step(.3,nr);}
  else if(m==4){C=TM>0?mix(hx(0xb8f0ff),hx(0x30a0f8),st(.35,u.y)):hx(0xfff8d0);if(TM>1)C=mix(hx(0xfff8c0),hx(0xf87018),st(.35,u.y));em=1.;}
  else if(m==5){float t=st(.5,texture(atlas,u).r),row=floor(u.y*8.);vec3 f=mod(row,4.)<1.?hx(0xd02840):mod(row,4.)<2.?hx(0xf8c828):mod(row,4.)<3.?hx(0x1868c0):hx(0xf0f0e8);vec3 bg=mod(row,2.)<1.?f:hx(0x181c40),fg=mod(row,2.)<1.?hx(0xf8f8f8):f;bool inv=mod(row,2.)>.5;C=inv?mix(fg,bg,1.-t):mix(bg,fg,t);if(inv)C=mix(hx(0x181c40),f,t);em=.7;}
  else if(m==6){float y=u.y*1.25-abs(u.x)*.8-T*2.6,s=bar(y,.5),fr=max(st(.86,abs(u.x)),max(1.-st(.14,u.y),st(2.26,u.y)));C=mix(hx(0x0c3c90),hx(0x48e0f8),step(.5,s));C=mix(C,hx(0xe8ffff),fr);em=.5;}
@@ -43,9 +43,9 @@ void main(){
  if(em<.2&&m!=11&&m!=14){vec2 g=m==1?vec2(.34,.30):m==2?vec2(.30,.24):m==3?vec2(.16,.20):m==16?vec2(.45,.25):m==7?vec2(.3,.3):TM>0?vec2(b<.1?0.:.16,.05):vec2(.26,.22);float q=(tx.b-.5)*g.x*2.+(tx.a-.5)*g.y;C*=1.+floor(q*12.+.5)/12.;
   if(m==1||m==2||m==7||m==8){if(m==8)rl=dot(nb-n,normalize(cam-wp+vec3(0,6,0)));C*=1.+clamp(floor(rl*(m==1?1.5:1.7)*10.+.5)/10.,-.5,.6);}}
  if(TM>0&&(m==0||m==9)){float br;vec3 cv=m==9&&fwidth(u.x)>1e-5?normalize(dc)*(fract(u.x)-.5)*1.15:vec3(0);C=verniz(C,n,cv,br);em=max(em,br*.8);}
- if(m==1&&RP==0){float po=smoothstep(.50,.62,tx.a*.55+no(wp.xz*.085)*.5),br,ti=step(.62,dot(C,vec3(.3,.6,.1)));C=reflexo(C,n,rx,po,ti,br);em=max(em,br*.5);}
+ if(m==1&&RP==0&&RR.x>0.){float po=smoothstep(.50,.62,tx.a*.55+no(wp.xz*.085)*.5),br,ti=step(.62,dot(C,vec3(.3,.6,.1)));C=reflexo(C,n,rx,po,ti,br);em=max(em,br*.5);}
  float fg=(1.-exp(-dist/(A==0?520.:A==1?700.:430.)))*(em>.6?.5:em>.2?.7:1.);fg=floor(fg*7.)/7.;vec3 HZ=hx(A==0?0xe88878:A==1?0x604888:0x24586c);C=mix(C,HZ,fg*(A==1?.8:.92));if(m==7)C=mix(C,HZ,smoothstep(80.,700.,dist)*.6);
- o0=vec4(C,em);o1=vec4(n*.5+.5,TM>0?(m==4?.8:.95):em*.4);}`;
+ o0=vec4(C,m==5?.17:m==10?.05:em);o1=vec4(n*.5+.5,TM>0?(m==4?.8:.95):em*.4);}`;
 const SKY_S=K=>HEAD+`uniform sampler2D g0,g1,gd,lz;uniform int LI;uniform vec2 R;uniform vec3 cR,cU,cF,sunA;uniform vec2 tf;out vec4 o;
 vec3 hx(int h){return vec3(h>>16&255,h>>8&255,h&255)/255.;}
 float fbm(vec2 p){return no(p)*.5+no(p*2.1+7.)*.27+no(p*4.3+3.)*.15+no(p*9.1)*.08;}
@@ -84,7 +84,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);float d=texelFetch(gd,p,0).r;if(d>=.9
  if(a>.9)l=mix(l,vec2(1),vec2(.5,.35));
  g.rgb*=mix(vec3(1),mix(fr*.55,vec3(1),l.x)*mix(fr*(A==2?1.2:.9),vec3(1),l.y),ve);
  o=vec4(g.rgb,a>.9?(z<28.?1.:.8):a>.7?.6:0.);}`;
-const RES_S=K=>HEAD+`uniform sampler2D src,hud,lut;uniform float boost,rain;out vec4 o;const int K=${K},K2=K*K;const ivec2 LIMI=ivec2(${SW*K-1},${SH*K-1});
+const RES_S=K=>HEAD+`uniform sampler2D src,hud,lut,b1,b2,b3;uniform float boost,rain;out vec4 o;const int K=${K},K2=K*K;const ivec2 LIMI=ivec2(${SW*K-1},${SH*K-1});
 int corpo(ivec2 p,out int n){int c=0;n=0;for(int j=0;j<K;j++)for(int i=0;i<K;i++){float a=texelFetch(src,clamp(p*K+ivec2(i,j),ivec2(0),LIMI),0).a;if(a>.95)c++;if(a>.5)n++;}return c;}
 void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 s[K2];vec3 C=vec3(0);for(int i=0;i<K2;i++){s[i]=texelFetch(src,p*K+ivec2(i%K,i/K),0);C+=s[i].rgb/float(K2);}int n;corpo(p,n);
  if(n*2>K2){float bd=1e9;vec3 b=C;for(int i=0;i<K2;i++)if(s[i].a>.5){float q=0.;for(int j=0;j<K2;j++)if(s[j].a>.5)q+=distance(s[i].rgb,s[j].rgb)>.02?1.:0.;if(q<bd){bd=q;b=s[i].rgb;}}C=b;}
@@ -92,6 +92,9 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 s[K2];vec3 C=vec3(0);for(int i=0
  vec2 sc=gl_FragCoord.xy/vec2(640,430)*2.-1.;
  if(boost>.01&&n*2<=K2){float an=atan(sc.y+.1,sc.x),r=length(sc),c=floor(an*64.),t=fract(h1(vec2(c,1.))+T*3.);if(h1(vec2(c,floor(h1(vec2(c,1.))+T*3.)))>1.-.24*boost&&r>.6+.7*t&&r<.8+.95*t)C=mix(C,vec3(.85,.95,1.),.6);}
  if(rain>.5){float x=float(p.x)+float(p.y)*.22,c=floor(x*.5),q=h1(vec2(c,5.));if(h1(vec2(c,9.))>.90&&fract(x*.5)<.55&&fract(float(p.y)/190.+T*(3.+q*2.)+q*7.)<.07+.06*q)C=mix(C,vec3(.6,.85,.95),.5);}
+ // bloom somado antes da paleta; o pontilhado 4x4 evita faixas nos degradês, como nos jogos de 16 bits
+ vec2 bu=gl_FragCoord.xy/vec2(640,430);vec3 bl=texture(b1,bu).rgb*.42+texture(b2,bu).rgb*.48+texture(b3,bu).rgb*.52;C+=bl*(1.-C*.45);
+ int dx=p.x&3,dy=p.y&3,dv=0;for(int i=0;i<2;i++){int a=dx>>i&1,b=dy>>i&1;dv|=(((a^b)<<1)|b)<<(2*(1-i));}C+=((float(dv)+.5)/16.-.5)*(n*2>K2?.7:1.7)/31.;
  ivec3 g=ivec3(clamp(C,0.,1.)*31.+.5);C=texelFetch(lut,ivec2(g.r+g.g*32,g.b),0).rgb;
  vec4 h=texelFetch(hud,ivec2(p.x,429-p.y),0);C=mix(C,h.rgb,h.a);ivec3 f=ivec3(clamp(C,0.,1.)*31.+.5);o=vec4(vec3(f*8+f/4)/255.,1);}`;
 // paletas (RGB de 15 bits, 5 bits por canal em base 32): cenário de cada pista + sprites comuns

@@ -32,7 +32,7 @@ vec4 mat(int m,vec2 u,out vec2 q,out float forca){vec3 p=TM>0?op:wp,a=abs(TM>0?o
 const RELEVO=`mat3 base(vec3 n,vec3 p,vec2 q){vec3 a=dFdx(p),b=dFdy(p);vec2 c=dFdx(q),d=dFdy(q);vec3 x=cross(b,n),y=cross(n,a),t=x*c.x+y*d.x,s=x*c.y+y*d.y;float k=inversesqrt(max(max(dot(t,t),dot(s,s)),1e-20));return mat3(t*k,s*k,n);}
 `;
 // ---------- 3 e 4. passada de luz (640x430): R = oclusão ambiente, G = sombra, BA = profundidade para o filtro ----------
-const LUZ_S=(K,SOMBRA)=>HEAD+`uniform sampler2D gd,g1;uniform vec3 cam,cR,cU,cF;uniform vec2 tf;uniform vec4 nv[8];out vec4 o;
+const LUZ_S=(K,SOMBRA,leve)=>(HEAD+`uniform sampler2D gd,g1;uniform vec3 cam,cR,cU,cF;uniform vec2 tf;uniform vec4 nv[8];out vec4 o;
 const ivec2 L=ivec2(${SW*K-1},${SH*K-1});const vec2 S=vec2(${SW},${SH});
 float zd(vec2 p){float d=texelFetch(gd,clamp(ivec2(p)*${K},ivec2(0),L),0).r;return d>=.999999?1e5:700./(1400.-d*1399.5);}
 vec3 vis(vec2 p,float z){return vec3(((p+.5)/S*2.-1.)*tf*z,z);}
@@ -42,13 +42,13 @@ void main(){vec2 p=floor(gl_FragCoord.xy);float z=zd(p);if(z>9e4){o=vec4(1);retu
  vec4 g=texelFetch(g1,ivec2(p)*${K},0);vec3 n=normalize(g.xyz*2.-1.),v=vis(p,z),nw=n;bool nave=g.a>.9;n=vec3(dot(n,cR),dot(n,cU),dot(n,cF));
  vec3 w=cam+cR*v.x+cU*v.y+cF*v.z;float ro=bay4(ivec2(p)),ao=1.;
  if(z<220.){float s=0.;// espiral em dois alcances: juntas finas (1,2 m) e encontro de paredes (4,5 m)
-  for(int i=0;i<12;i++){float al=i<6?1.2:4.5,t=(float(i%6)+ro)/6.,a=(float(i)+ro)*2.399,r=max(al*t*S.y*.5/(tf.y*z),1.5);if(r>90.)r=90.*t;vec2 q=floor(p+vec2(cos(a),sin(a))*r+.5);if(any(lessThan(q,vec2(0)))||any(greaterThanEqual(q,S)))continue;
+  for(int i=0;i<NA*2;i++){float al=i<NA?1.2:4.5,t=(float(i%NA)+ro)/float(NA),a=(float(i)+ro)*2.399,r=max(al*t*S.y*.5/(tf.y*z),1.5);if(r>90.)r=90.*t;vec2 q=floor(p+vec2(cos(a),sin(a))*r+.5);if(any(lessThan(q,vec2(0)))||any(greaterThanEqual(q,S)))continue;
    vec3 d=vis(q,zd(q))-v;float l=dot(d,d);s+=max(dot(d,n)-.03-.004*z,0.)/(l/al+.08*al)*max(0.,1.-l/(al*al*2.5));}
-  ao=1.-clamp(s*.20,0.,.75)*(1.-smoothstep(120.,220.,z));}
+  ao=1.-clamp(s*1.2/float(NA),0.,.75)*(1.-smoothstep(120.,220.,z));}
  // naves flutuando sobre a pista: oclusão analítica de esfera achatada
  if(!nave)for(int i=0;i<8;i++){if(nv[i].w<=0.)continue;vec3 d=nv[i].xyz-w;float l=length(d);if(l<9.)ao*=1.-.62*clamp(max(dot(nw,d)/l,0.)*nv[i].w*nv[i].w/(l*l),0.,1.);}
  float sb=1.;${SOMBRA?'sb=sombra(w,nw,ro,nave);':''}
- float e=clamp(z/300.,0.,.999)*255.;o=vec4(ao,sb,floor(e)/255.,fract(e));}`;
+ float e=clamp(z/300.,0.,.999)*255.;o=vec4(ao,sb,floor(e)/255.,fract(e));}`).replace(/\bNA\b/g,leve?2:6).replace(/\bNB\b/g,leve?4:8).replace(/\bNP\b/g,leve?5:14);
 // filtro 4x4 que respeita as bordas e apaga o padrão da amostragem
 const SUAVE_S=HEAD+`uniform sampler2D lz;out vec4 o;float e(vec4 a){return a.b*300.+a.a*300./255.;}
 void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 c=texelFetch(lz,p,0);if(c.b>=1.&&c.a>=1.){o=c;return;}float z=e(c),k=0.;vec2 s=vec2(0);for(int j=-1;j<3;j++)for(int i=-1;i<3;i++){vec4 a=texelFetch(lz,clamp(p+ivec2(i,j),ivec2(0),ivec2(${SW-1},${SH-1})),0);float w=max(0.,1.-abs(e(a)-z)/(.25+z*.05))+1e-4;s+=a.rg*w;k+=w;}o=vec4(s/k,c.ba);}`;
@@ -61,10 +61,10 @@ const SOMBRA=`uniform highp sampler2DShadow sm;uniform highp sampler2D sd;unifor
 float sombra(vec3 w,vec3 n,float ro,bool nave){float nl=dot(n,vec3(LM[0].z,LM[1].z,LM[2].z)*-${(SP/2).toFixed(1)});if(!nave&&nl<.03)return 1.;
  vec3 q=(LM*vec4(w+n*(nave?.16:.10+.25*(1.-nl)),1.)).xyz*.5+.5;vec2 b=abs(q.xy-.5)*2.;float bo=max(b.x,b.y);if(bo>=1.||q.z>=1.)return 1.;
  float px=1./float(textureSize(sd,0).x),bl=0.,k=0.;q.z-=.00012;
- for(int i=0;i<8;i++){float a=(float(i)+ro)*2.399,r=sqrt((float(i)+.5)/8.)*.9/${(SR*2).toFixed(1)}*ab*2.;float d=textureLod(sd,q.xy+vec2(cos(a),sin(a))*r,0.).r;if(d<q.z){bl+=q.z-d;k++;}}
+ for(int i=0;i<NB;i++){float a=(float(i)+ro)*2.399,r=sqrt((float(i)+.5)/float(NB))*.9/${(SR*2).toFixed(1)}*ab*2.;float d=textureLod(sd,q.xy+vec2(cos(a),sin(a))*r,0.).r;if(d<q.z){bl+=q.z-d;k++;}}
  if(k<.5)return 1.;float r=clamp(bl/k*${SP.toFixed(1)}*.045*ab,.10,1.8*ab)/${(SR*2).toFixed(1)}+px*.7,s=0.;
- for(int i=0;i<14;i++){float a=(float(i)+ro)*2.399,t=sqrt((float(i)+.5)/14.)*r;s+=textureLod(sm,vec3(q.xy+vec2(cos(a),sin(a))*t,q.z),0.);}
- return mix(s/14.,1.,smoothstep(.82,1.,bo));}`;
+ for(int i=0;i<NP;i++){float a=(float(i)+ro)*2.399,t=sqrt((float(i)+.5)/float(NP))*r;s+=textureLod(sm,vec3(q.xy+vec2(cos(a),sin(a))*t,q.z),0.);}
+ return mix(s/float(NP),1.,smoothstep(.82,1.,bo));}`;
 // ---------- 5. clear coat ----------
 // verniz sobre a pintura das naves: camada lisa, sem o relevo do casco, com Fresnel, céu da pista refletido e brilho estreito da luz
 const VERNIZ=`vec3 ambiente(vec3 r){float e=r.y+.10*no(r.xz*5.+wp.xz*.045);vec3 a=A==0?hx(0xffe8a8):A==1?hx(0xd890b8):hx(0xa8f0e0),b=A==0?hx(0xf08868):A==1?hx(0x7858a8):hx(0x50a0a8),c=A==0?hx(0x7858a0):A==1?hx(0x38307c):hx(0x285878),d=A==0?hx(0x382848):A==1?hx(0x241c40):hx(0x102030);
@@ -86,3 +86,10 @@ vec3 reflexo(vec3 C,vec3 n,vec2 rel,float poca,float tinta,out float br){float h
  float k=ok*(.10+(A==2?1.05:.62)*pow(1.-nv,2.5))*lisa*(1.-.55*tinta);vec2 s=gl_FragCoord.xy/RR+rel*vec2(.020,.045)*(1.2-poca);float e=(1.15-poca)*.012;
  vec4 r=texture(rfl,s)*.4+texture(rfl,s+vec2(0.,e))*.3+texture(rfl,s-vec2(0.,e))*.3;br=k*r.a;return mix(C,r.rgb+C*.25,k);}
 `;
+// ---------- 7. bloom dos emissivos ----------
+// só o que emite luz vaza: chamas, anéis, placas, janelas acesas, impulsos, explosões, brilho do verniz e o sol
+const BRILHO_S=K=>HEAD+`uniform sampler2D src,g0,gd;out vec4 o;const ivec2 L=ivec2(${SW*K-1},${SH*K-1});
+void main(){ivec2 p=ivec2(gl_FragCoord.xy)*${2*K};vec3 s=vec3(0);for(int j=0;j<${2*K};j+=${K})for(int i=0;i<${2*K};i+=${K}){ivec2 q=min(p+ivec2(i,j)+${K-1}*((i+j)/${K}&1),L);vec3 c=texelFetch(src,q,0).rgb;float e;
+ if(texelFetch(gd,q,0).r>=.999999)e=smoothstep(.80,.97,dot(c,vec3(.3,.6,.1)))*.5;else e=smoothstep(.10,.38,texelFetch(g0,q,0).a);s+=c*c*e;}o=vec4(s/4.,1);}`;
+const BORRA_S=HEAD+`uniform sampler2D src;uniform vec2 d,RB;out vec4 o;void main(){vec2 u=gl_FragCoord.xy/RB;vec3 c=texture(src,u).rgb*.2270;
+ c+=(texture(src,u+d*1.3846).rgb+texture(src,u-d*1.3846).rgb)*.3162;c+=(texture(src,u+d*3.2308).rgb+texture(src,u-d*3.2308).rgb)*.0703;o=vec4(c,1);}`;

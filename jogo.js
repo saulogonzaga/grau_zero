@@ -206,8 +206,8 @@ cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),x=(e.cl
 function toqueOn(){if(document.body.classList.contains('toque'))return;document.body.classList.add('toque');toque.auto=true;tamanho()}
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')toqueOn()},true);
 for(const b of document.querySelectorAll('[data-b]')){const n=b.dataset.b,on=v=>e=>{e.preventDefault();SOM.init();b.classList.toggle('on',v);if(n==='fogo'||n==='abs'||n==='pausa'){if(v)acao(n)}else toque[n]=v};b.addEventListener('pointerdown',e=>{on(true)(e);try{b.setPointerCapture(e.pointerId)}catch(_){}});for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,e=>{b.classList.remove('on');if(!['fogo','abs','pausa'].includes(n))toque[n]=false});b.addEventListener('contextmenu',e=>e.preventDefault())}
-// SNES em aparelho lento: abaixo de ~40 quadros/s por 3 s, passa a 1 amostra por pixel
-let lento=0;function ritmo(d){if(!op.vis||tela!=='corrida'||pausa||d>.25||document.hidden||R.amostras<2)return;lento=clamp(lento+(d>.025?d:-d*1.5),0,3);if(lento>=3){lento=0;R.leve()}}
+// SNES em aparelho lento: abaixo de ~40 quadros/s por 3 s, desce um nível de qualidade (ver render.js)
+let lento=0;function ritmo(d){if(!op.vis||tela!=='corrida'||pausa||d>.25||document.hidden||R.nivel<1)return;lento=clamp(lento+(d>.025?d:-d*1.5),0,3);if(lento>=3){lento=0;R.leve()}}
 let ult=0;function quadro(n){requestAnimationFrame(quadro);const dt0=(n-ult)/1000||0,dt=Math.min(.05,dt0);ult=n;controles();if(!(tela==='corrida'&&pausa)){T+=dt;acc+=dt;while(acc>=DT){step(DT);acc-=DT}const q=.6*eu.va+.4*eu.ya;cam.y+=(q-cam.y)*Math.min(1,dt*5)}sons();desenha();ritmo(dt0)}
 function inicia(){try{R=Renderer(cv)}catch(e){console.error(e)}if(!R){document.getElementById('erro').hidden=false;cv.hidden=true;return}
  if(matchMedia('(pointer:coarse)').matches)toqueOn();addEventListener('resize',tamanho);visual();monta();ui();cv.addEventListener('webglcontextlost',e=>{e.preventDefault();document.getElementById('erro').hidden=false});requestAnimationFrame(quadro)}
