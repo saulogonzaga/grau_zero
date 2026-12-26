@@ -1,0 +1,28 @@
+// Efeitos do visual SNES, na ordem em que entram na imagem. Os shaders da cena ficam em snes.js e a sequência de passadas em render.js.
+
+// ---------- 1. ruído procedural ----------
+// Texturas geradas por código, sem costura. Camadas: 0 asfalto, 1 concreto em placas, 2 rocha, 3 casco.
+// Canais: RG = relevo (normal), B = ruído fino, A = ruído largo.
+const TXN=256;
+function ruidoP(seed){const r=new Float32Array(4096);let s=seed;for(let i=0;i<4096;i++){s=(s*1664525+1013904223)>>>0;r[i]=s/4294967296}
+ const v=(x,y,p)=>r[(((y%p+p)%p)*61+((x%p+p)%p)*7+p*13)&4095];
+ return(x,y,p)=>{x*=p;y*=p;const i=Math.floor(x),j=Math.floor(y);let f=x-i,g=y-j;f=f*f*(3-2*f);g=g*g*(3-2*g);const a=v(i,j,p),b=v(i+1,j,p),c=v(i,j+1,p),d=v(i+1,j+1,p);return a+(b-a)*f+(c-a)*g+(a-b-c+d)*f*g}}
+function texturas(){const N=TXN,out=new Uint8Array(N*N*4*4),n=ruidoP(977),fbm=(x,y,p,o)=>{let s=0,a=.5,t=0;for(let i=0;i<o;i++){s+=a*n(x,y,p);t+=a;a*=.5;p*=2}return s/t},lin=(d,w)=>Math.max(0,1-Math.abs(d)/w);
+ // placas irregulares: devolve [distância à junta em texels, sorteio da placa]
+ const placa=(X,Y,l)=>{let b=1e9,k=0;for(const[x,y,w,h,q]of l)if(X>=x&&X<x+w&&Y>=y&&Y<y+h){b=Math.min(X-x,x+w-1-X,Y-y,y+h-1-Y);k=q}return[b,k]};
+ const CON=[[0,0,128,128,.2],[128,0,128,128,.7],[0,128,128,128,.55],[128,128,128,128,.35]],CAS=[[0,0,96,72,.3],[96,0,160,72,.7],[0,72,160,104,.55],[160,72,96,56,.15],[160,128,96,48,.85],[0,176,64,80,.65],[64,176,112,80,.25],[176,176,80,80,.5]];
+ for(let c=0;c<4;c++){const H=new Float32Array(N*N),B=new Float32Array(N*N);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i/N,y=j/N,k=j*N+i,g=fbm(x,y,8,4);let h,b;
+   if(c===0){const f=n(x,y,96)*.5+n(x,y,48)*.5,ra=Math.abs(fbm(x,y,4,4)-.5),tr=lin(ra,.012)*(n(x,y,3)>.5?1:0);h=f*.55+g*.35-tr*.9;b=f*.6+g*.4-tr*.35}
+   else if(c===1){const[d,q]=placa(i,j,CON),pf=Math.hypot((i&127)-64,(j&127)-64),f=n(x,y,64),fu=lin(Math.max(Math.abs(Math.abs((i&127)-64)-46),Math.abs(Math.abs((j&127)-64)-46)),4);h=Math.min(1,d/4)*.8+f*.12+g*.35-fu*.5;b=.5+(q-.5)*.35+(g-.5)*.7+(f-.5)*.25-(d<2?.3:0)}
+   else if(c===2){let r=0,a=.5,p=4;for(let o=0;o<5;o++){r+=a*(1-Math.abs(n(x,y,p)*2-1));a*=.5;p*=2}h=r*1.6;b=r*.75+g*.25}
+   else{const[d,q]=placa(i,j,CAS),re=(d>5&&d<9&&((i%16)<3&&(j%16)<3))?1:0;h=Math.min(1,d/3)*.7+re*.5+g*.10;b=.5+(q-.5)*.55+(g-.5)*.35-(d<2?.35:0)}
+   H[k]=h;B[k]=b}
+  const e=[2.2,3,7,2.6][c];for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,h=(a,b)=>H[((j+b+N)%N)*N+(i+a+N)%N],dx=(h(-1,0)-h(1,0))*e,dy=(h(0,-1)-h(0,1))*e,l=Math.hypot(dx,dy,1),o=(c*N*N+k)*4;out[o]=127.5+127.5*dx/l;out[o+1]=127.5+127.5*dy/l;out[o+2]=clamp(B[k],0,1)*255;out[o+3]=clamp((fbm(i/N,j/N,3,3)-.5)*1.7+.5,0,1)*255}}
+ return out}
+// escolhe camada e coordenada de cada material e lê a textura uma única vez
+const TEXTURA=`uniform highp sampler2DArray relevo;in vec3 op,on;
+vec4 mat(int m,vec2 u,out vec2 q,out float forca){vec3 p=TM>0?op:wp,a=abs(TM>0?on:vn);vec2 d=a.y>a.x&&a.y>a.z?p.xz:a.x>a.z?p.zy:p.xy;float c=1.,e=.25;forca=1.;
+ if(m==1){d=u;c=0.;e=.22;}else if(m==2){d=vec2(u.x,u.y*2.);e=.25;}else if(m==16){c=2.;e=.055;}else if(m==7){c=2.;e=.012;}else if(m==3){e=.11;}else if(m==8){d=vec2(u.x*4.,u.y);e=.167;}
+ if(TM>0){c=3.;e=.36;}q=d*e;return texture(relevo,vec3(q,c));}
+`;

@@ -3,7 +3,7 @@
 const SW=640,SH=430,U=2; // U: o HUD é desenhado em 320x215 unidades de 2 pixels
 const FS_S=HEAD+`in vec3 vn,wp;in vec2 vuv;flat in vec3 vm;uniform vec3 cam,key;uniform sampler2D atlas;uniform float ID;uniform int TM;
 layout(location=0)out vec4 o0;layout(location=1)out vec4 o1;
-float bar(float x,float w){float f=fwidth(x),d=abs(fract(x)-.5);return mix(clamp((w*.5-d)/max(f,1e-4)+.5,0.,1.),w,smoothstep(.35,.9,f));}
+${TEXTURA}float bar(float x,float w){float f=fwidth(x),d=abs(fract(x)-.5);return mix(clamp((w*.5-d)/max(f,1e-4)+.5,0.,1.),w,smoothstep(.35,.9,f));}
 float st(float e,float x){return clamp((x-e)/max(fwidth(x),1e-4)+.5,0.,1.);}
 vec3 hx(int h){return vec3(h>>16&255,h>>8&255,h&255)/255.;}
 vec3 rp(int a,int b,int c,int d,int e,float L){float i=floor(clamp(L,0.,.999)*5.);return hx(i<1.?a:i<2.?b:i<3.?c:i<4.?d:e);}
@@ -13,7 +13,7 @@ vec3 team(int t,bool ac,float L){
  if(t==3)return ac?rp(0x383850,0x686c88,0xa0a8c0,0xd8e0e8,0xffffff,L):rp(0x043430,0x086050,0x109070,0x38c890,0xa0f8c0,L);
  return ac?rp(0x402808,0x805818,0xc09030,0xf0c858,0xfff8b0,L):rp(0x38082c,0x701040,0xb01c48,0xe84858,0xff9890,L);}
 void main(){
- vec3 n=normalize(vn);int m=int(vm.x+.5);float dist=length(wp-cam),b=vm.y,em=0.;vec2 u=vuv;vec3 C;
+ vec3 n=normalize(vn);int m=int(vm.x+.5);float dist=length(wp-cam),b=vm.y,em=0.;vec2 u=vuv,tq;vec3 C;float tf;vec4 tx=mat(m,u,tq,tf);
  float df=max(dot(n,TM>0?key:normalize(A==0?vec3(-.55,.62,.48):A==1?vec3(-.7,.45,-.3):vec3(.3,.8,.45))),0.),L=.12+.88*df;float k=floor(vm.z*255.+.5);
  if(TM>0&&(m==0||m==9)){float p=m==9?bar(u.y/1.3,.07):0.;if(b<.1)C=rp(0x081028,0x103868,0x2078a8,0x58c8e8,0xe0ffff,L*1.1);else C=team(TM,b<.45||m==9&&b<.6&&false,L*1.02-p*.35);if(m==9&&b<.55&&b>.4)C=team(TM,false,L*.7);if(m==9&&b<.35&&b>.25)C=team(TM,false,.1);}
  else if(m==1){float a=abs(u.x),seam=bar(u.y/6.,.06),band=bar(u.y/24.,.5);vec3 A0=hx(A==0?0x484c74:A==1?0x4c4468:0x283850),A1=hx(A==0?0x585e88:A==1?0x5e5478:0x324660),DK=hx(A==0?0x343658:A==1?0x342e50:0x1a2840);C=mix(A0,A1,step(.5,band));
@@ -38,6 +38,8 @@ void main(){
  else if(m==16){float y=u.y*.16+no(wp.xz*.05)*2.,g=(no(wp.xy*.3+wp.z*.2)-.5)*.35;C=rp(0x281848,0x502858,0x8c4458,0xc87050,0xf8b070,L*.95+.10*step(.5,fract(y))+g);}
  else if(m==15){float q=abs(dot(n,normalize(cam-wp)));ivec2 g=ivec2(gl_FragCoord.xy);if(q>.30&&((g.x+g.y+int(floor(vuv.x)))&3)!=0)discard;C=q>.30?hx(0x48b8f8):hx(0xc8f8ff);em=.8;}
  else C=rp(0x282448,0x443c6c,0x68608f,0x9890b8,0xd0c8e0,L*b*1.25);
+ // ruído: desgaste e manchas, em degraus para manter o traço de pixel art
+ if(em<.2&&m!=11&&m!=14){vec2 g=m==1?vec2(.34,.30):m==2?vec2(.30,.24):m==3?vec2(.16,.20):m==16?vec2(.45,.25):m==7?vec2(.3,.3):TM>0?vec2(b<.1?0.:.16,.05):vec2(.26,.22);float q=(tx.b-.5)*g.x*2.+(tx.a-.5)*g.y;C*=1.+floor(q*12.+.5)/12.;}
  float fg=(1.-exp(-dist/(A==0?520.:A==1?700.:430.)))*(em>.6?.5:em>.2?.7:1.);fg=floor(fg*7.)/7.;vec3 HZ=hx(A==0?0xe88878:A==1?0x604888:0x24586c);C=mix(C,HZ,fg*(A==1?.8:.92));if(m==7)C=mix(C,HZ,smoothstep(80.,700.,dist)*.6);
  o0=vec4(C,ID>0.?ID:vm.z);o1=vec4(n*.5+.5,TM>0?(m==4?.8:.95):em*.4);}`;
 const SKY_S=HEAD+`uniform sampler2D g0,g1,gd;uniform vec2 R;uniform vec3 cR,cU,cF,sunA;uniform vec2 tf;out vec4 o;

@@ -7,10 +7,10 @@ float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i)
 `;
 const VS=`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec2 uv;layout(location=3)in vec3 m;
-uniform mat4 VP,M;uniform float qs,len;out vec3 vn,wp;out vec2 vuv;flat out vec3 vm;
+uniform mat4 VP,M;uniform float qs,len;out vec3 vn,wp,op,on;out vec2 vuv;flat out vec3 vm;
 void main(){vec4 w=M*vec4(p,1.);
  if(qs>=0.&&(m.x==1.||m.x==2.||m.x==10.)){float s=m.x==1.?uv.y:uv.x,d=mod(s-qs+len*.5,len)-len*.5;w.y+=2.8*exp(-d*d/70.);}
- wp=w.xyz;vn=mat3(M)*n;vuv=uv;vm=m;gl_Position=VP*w;}`;
+ wp=w.xyz;vn=mat3(M)*n;op=p;on=n;vuv=uv;vm=m;gl_Position=VP*w;}`;
 const FS=HEAD+`in vec3 vn,wp;in vec2 vuv;flat in vec3 vm;uniform vec3 cam;uniform sampler2D atlas;uniform float ID;
 layout(location=0)out vec4 o0;layout(location=1)out vec4 o1;
 float bar(float x,float w){float f=fwidth(x),d=abs(fract(x)-.5);return mix(clamp((w*.5-d)/max(f,1e-4)+.5,0.,1.),w,smoothstep(.35,.9,f));}
@@ -98,9 +98,10 @@ function Renderer(cv){const gl=cv.getContext('webgl2',{antialias:false,alpha:fal
  const I=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
  let VPm=null,sn=false,SK=2;
  // alvos do visual SNES, criados só quando ele é usado; SK = amostras por pixel em cada eixo (2 = nítido, 1 = leve)
- function alvosSnes(){if(!GS){GS=prog(VS,FS_S);PS1=prog(QV,SKY_S);const hc=document.createElement('canvas');hc.width=SW;hc.height=SH;S2={luts:[],k:0,hc,hx:hc.getContext('2d',{willReadFrequently:true}),ht:tex(),fb:gl.createFramebuffer(),f1:gl.createFramebuffer()}}
+ function alvosSnes(){if(!GS){GS=prog(VS,FS_S);PS1=prog(QV,SKY_S);const hc=document.createElement('canvas');hc.width=SW;hc.height=SH;S2={luts:[],k:0,rel:relevoTex(),hc,hx:hc.getContext('2d',{willReadFrequently:true}),ht:tex(),fb:gl.createFramebuffer(),f1:gl.createFramebuffer()}}
   const q=S2;if(q.k!==SK){q.k=SK;PS2=prog(QV,RES_S(SK));for(const n of['c0','c1','d','cor'])if(q[n])gl.deleteTexture(q[n]);const mt=f=>tex(()=>gl.texStorage2D(gl.TEXTURE_2D,1,f,SW*SK,SH*SK));q.c0=mt(gl.RGBA8);q.c1=mt(gl.RGBA8);q.d=mt(gl.DEPTH_COMPONENT24);q.cor=mt(gl.RGBA8);
    gl.bindFramebuffer(gl.FRAMEBUFFER,q.fb);att(gl.COLOR_ATTACHMENT0,q.c0);att(gl.COLOR_ATTACHMENT1,q.c1);att(gl.DEPTH_ATTACHMENT,q.d);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.bindFramebuffer(gl.FRAMEBUFFER,q.f1);att(gl.COLOR_ATTACHMENT0,q.cor)}return q}
+ function relevoTex(){const t=gl.createTexture(),e=gl.getExtension('EXT_texture_filter_anisotropic'),A=gl.TEXTURE_2D_ARRAY;gl.bindTexture(A,t);gl.texImage3D(A,0,gl.RGBA8,TXN,TXN,4,0,gl.RGBA,gl.UNSIGNED_BYTE,texturas());gl.generateMipmap(A);gl.texParameteri(A,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(A,gl.TEXTURE_MAG_FILTER,gl.LINEAR);if(e)gl.texParameterf(A,e.TEXTURE_MAX_ANISOTROPY_EXT,4);return t}
  const lut=(q,i)=>q.luts[i]??(q.luts[i]=tex(()=>gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1024,32,0,gl.RGBA,gl.UNSIGNED_BYTE,lutSnes(i))));
  const liga=(p,l)=>l.forEach(([n,t],i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(p.u(n),i)});
  return{gl,meshes:MS,get hud(){return sn?alvosSnes().hx:hx},
@@ -113,6 +114,7 @@ function Renderer(cv){const gl=cv.getContext('webgl2',{antialias:false,alpha:fal
    fill(DY,new Float32Array(c.dyn),gl.DYNAMIC_DRAW);
    const q=sn?alvosSnes():null,G1_=sn?GS:G1;gl.bindFramebuffer(gl.FRAMEBUFFER,sn?q.fb:fb);gl.viewport(0,0,sn?SW*SK:W,sn?SH*SK:H);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(G1_.p);
    gl.uniform1i(G1_.u('A'),c.amb);gl.uniform1f(G1_.u('T'),c.t);gl.uniform1f(G1_.u('qs'),c.quake);gl.uniform1f(G1_.u('len'),TR.len);gl.uniform3fv(G1_.u('cam'),e);gl.uniformMatrix4fv(G1_.u('VP'),false,VP);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atl);gl.uniform1i(G1_.u('atlas'),0);
+   if(sn){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D_ARRAY,q.rel);gl.uniform1i(G1_.u('relevo'),1);gl.activeTexture(gl.TEXTURE0)}
    if(sn)gl.uniform3fv(G1_.u('key'),norm(add([-F[0]*.55,.80,-F[2]*.55],Rr,-.50)));
    const go=(b,M,id,tm)=>{if(!b.n)return;if(sn)gl.uniform1i(G1_.u('TM'),tm||0);gl.uniformMatrix4fv(G1_.u('M'),false,M);gl.uniform1f(G1_.u('ID'),id);gl.bindVertexArray(b.v);gl.drawArrays(gl.TRIANGLES,0,b.n)};
    go(WD,I,0);go(DY,I,0);for(const o of c.objs)go(o[0],o[1],o[2]||0,o[3]);
