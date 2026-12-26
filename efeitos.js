@@ -65,3 +65,12 @@ float sombra(vec3 w,vec3 n,float ro,bool nave){float nl=dot(n,vec3(LM[0].z,LM[1]
  if(k<.5)return 1.;float r=clamp(bl/k*${SP.toFixed(1)}*.045*ab,.10,1.8*ab)/${(SR*2).toFixed(1)}+px*.7,s=0.;
  for(int i=0;i<14;i++){float a=(float(i)+ro)*2.399,t=sqrt((float(i)+.5)/14.)*r;s+=textureLod(sm,vec3(q.xy+vec2(cos(a),sin(a))*t,q.z),0.);}
  return mix(s/14.,1.,smoothstep(.82,1.,bo));}`;
+// ---------- 5. clear coat ----------
+// verniz sobre a pintura das naves: camada lisa, sem o relevo do casco, com Fresnel, céu da pista refletido e brilho estreito da luz
+const VERNIZ=`vec3 ambiente(vec3 r){float e=r.y+.10*no(r.xz*5.+wp.xz*.045);vec3 a=A==0?hx(0xffe8a8):A==1?hx(0xd890b8):hx(0xa8f0e0),b=A==0?hx(0xf08868):A==1?hx(0x7858a8):hx(0x50a0a8),c=A==0?hx(0x7858a0):A==1?hx(0x38307c):hx(0x285878),d=A==0?hx(0x382848):A==1?hx(0x241c40):hx(0x102030);
+ return e<-.06?d:e<.10?a:e<.26?b:c;}
+vec3 verniz(vec3 C,vec3 n,vec3 t,out float br){vec3 v=normalize(cam-wp),h=normalize(key+v);n=normalize(n+t);float nv=max(dot(n,v),0.),nh=max(dot(n,h),0.),f=.04+.96*pow(1.-nv,4.);vec3 r=reflect(-v,n);
+ // soma o reflexo em vez de misturar: a pintura continua saturada por baixo do verniz
+ br=smoothstep(.45,.6,pow(nh,130.));f=floor(clamp(f,0.,.75)*7.+.45)/7.;float largo=floor(pow(nh,16.)*3.+.4)/3.;
+ return mix(min(C*(1.-f*.45)+ambiente(r)*f*.75+C*largo*.45+largo*.05,vec3(1)),vec3(1.,1.,.96),br);}
+`;

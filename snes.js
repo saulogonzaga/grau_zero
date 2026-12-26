@@ -6,7 +6,7 @@ ${TEXTURA}${RELEVO}float bar(float x,float w){float f=fwidth(x),d=abs(fract(x)-.
 float st(float e,float x){return clamp((x-e)/max(fwidth(x),1e-4)+.5,0.,1.);}
 vec3 hx(int h){return vec3(h>>16&255,h>>8&255,h&255)/255.;}
 vec3 rp(int a,int b,int c,int d,int e,float L){float i=floor(clamp(L,0.,.999)*5.);return hx(i<1.?a:i<2.?b:i<3.?c:i<4.?d:e);}
-vec3 team(int t,bool ac,float L){
+${VERNIZ}vec3 team(int t,bool ac,float L){
  if(t==1)return ac?rp(0x3a0a22,0x7c1234,0xbe2238,0xf0503c,0xffa468,L):rp(0x2c3158,0x5a669c,0x94a4d0,0xccd8f0,0xffffff,L);
  if(t==2)return ac?rp(0x10183c,0x1c3068,0x2c509c,0x4c80d0,0x8cc0f8,L):rp(0x5c2008,0xa04808,0xe08010,0xf8b828,0xfff080,L);
  if(t==3)return ac?rp(0x383850,0x686c88,0xa0a8c0,0xd8e0e8,0xffffff,L):rp(0x043430,0x086050,0x109070,0x38c890,0xa0f8c0,L);
@@ -14,6 +14,7 @@ vec3 team(int t,bool ac,float L){
 void main(){
  vec3 n=normalize(vn);int m=int(vm.x+.5);if(m==11)discard;float dist=length(wp-cam),b=vm.y,em=0.;vec2 u=vuv,tq;vec3 C;float tf;vec4 tx=mat(m,u,tq,tf);
  mat3 tb=base(n,wp,tq);vec2 rx=(tx.rg*2.-1.)*(m==1?.55:m==2?.85:m==3?.6:m==16?.9:TM>0?(b<.1?0.:.38):.8);vec3 nb=normalize(tb*vec3(rx,1.)),lz=TM>0?key:normalize(A==0?vec3(-.55,.62,.48):A==1?vec3(-.7,.45,-.3):vec3(.3,.8,.45));
+ mat3 tu=base(n,wp,vuv);vec3 dc=tu[0]+n*1e-4;
  float df=max(dot(nb,lz),0.),L=.12+.88*df,rl=df-max(dot(n,lz),0.);float k=floor(vm.z*255.+.5);
  if(TM>0&&(m==0||m==9)){float p=m==9?bar(u.y/1.3,.07):0.;if(b<.1)C=rp(0x081028,0x103868,0x2078a8,0x58c8e8,0xe0ffff,L*1.1);else C=team(TM,b<.45||m==9&&b<.6&&false,L*1.02-p*.35);if(m==9&&b<.55&&b>.4)C=team(TM,false,L*.7);if(m==9&&b<.35&&b>.25)C=team(TM,false,.1);}
  else if(m==1){float a=abs(u.x),seam=bar(u.y/6.,.06),band=bar(u.y/24.,.5);vec3 A0=hx(A==0?0x484c74:A==1?0x4c4468:0x283850),A1=hx(A==0?0x585e88:A==1?0x5e5478:0x324660),DK=hx(A==0?0x343658:A==1?0x342e50:0x1a2840);C=mix(A0,A1,step(.5,band));
@@ -41,6 +42,7 @@ void main(){
  // ruído: desgaste e manchas, em degraus para manter o traço de pixel art
  if(em<.2&&m!=11&&m!=14){vec2 g=m==1?vec2(.34,.30):m==2?vec2(.30,.24):m==3?vec2(.16,.20):m==16?vec2(.45,.25):m==7?vec2(.3,.3):TM>0?vec2(b<.1?0.:.16,.05):vec2(.26,.22);float q=(tx.b-.5)*g.x*2.+(tx.a-.5)*g.y;C*=1.+floor(q*12.+.5)/12.;
   if(m==1||m==2||m==7||m==8){if(m==8)rl=dot(nb-n,normalize(cam-wp+vec3(0,6,0)));C*=1.+clamp(floor(rl*(m==1?1.5:1.7)*10.+.5)/10.,-.5,.6);}}
+ if(TM>0&&(m==0||m==9)){float br;vec3 cv=m==9&&fwidth(u.x)>1e-5?normalize(dc)*(fract(u.x)-.5)*1.15:vec3(0);C=verniz(C,n,cv,br);em=max(em,br*.8);}
  float fg=(1.-exp(-dist/(A==0?520.:A==1?700.:430.)))*(em>.6?.5:em>.2?.7:1.);fg=floor(fg*7.)/7.;vec3 HZ=hx(A==0?0xe88878:A==1?0x604888:0x24586c);C=mix(C,HZ,fg*(A==1?.8:.92));if(m==7)C=mix(C,HZ,smoothstep(80.,700.,dist)*.6);
  o0=vec4(C,em);o1=vec4(n*.5+.5,TM>0?(m==4?.8:.95):em*.4);}`;
 const SKY_S=K=>HEAD+`uniform sampler2D g0,g1,gd,lz;uniform vec2 R;uniform vec3 cR,cU,cF,sunA;uniform vec2 tf;out vec4 o;
