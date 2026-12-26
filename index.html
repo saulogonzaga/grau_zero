@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Grau Zero</title>
+<meta name="claude:search" content="Grau Zero é um jogo de corrida antigravidade em 3D para navegador, com dois visuais à escolha no menu, 1-bit em dither ou colorido estilo SNES, no espírito de WipeOut XL. A pessoa pilota naves contra sete adversárias em três circuitos, com armas, freio aéreo, campeonato e contra o tempo. Funciona com teclado, controle e toque.">
+<style>
+:root{--d:#000;--l:#fff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--d);color:var(--l);font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+body{display:flex;align-items:center;justify-content:center}
+canvas{display:block;image-rendering:auto;flex:none}
+#erro{max-width:40ch;padding:24px}
+.b{display:none}
+.toque[data-tela=corrida] .b{display:block}
+.b button{position:fixed;width:74px;height:74px;padding:0;border:3px solid var(--l);border-radius:0;background:var(--d);color:var(--l);font:700 15px ui-monospace,Menlo,monospace;opacity:.88;touch-action:none;-webkit-tap-highlight-color:transparent}
+.b button.on{background:var(--l);color:var(--d)}
+.b svg{width:34px;height:34px;display:block;margin:auto;fill:currentColor}
+[data-b=esq]{left:12px;bottom:18px}[data-b=dir]{left:96px;bottom:18px}
+[data-b=al]{left:12px;bottom:102px;height:58px!important}[data-b=ar]{left:96px;bottom:102px;height:58px!important}
+[data-b=fogo]{right:12px;bottom:18px;width:96px!important;height:96px!important}[data-b=abs]{right:12px;bottom:124px;width:96px!important;height:48px!important}
+[data-b=brk]{right:118px;bottom:18px;height:58px!important}[data-b=pausa]{right:118px;bottom:86px;height:48px!important}
+@media(orientation:landscape){.b button{width:66px}[data-b=dir],[data-b=ar]{left:84px}[data-b=fogo]{height:84px!important}[data-b=brk]{right:12px;bottom:110px;width:96px;height:54px!important}[data-b=abs]{bottom:172px;height:44px!important}[data-b=pausa]{right:12px;bottom:224px;width:96px;height:44px!important}.b [data-b=brk],.b [data-b=pausa]{width:96px}}
+@media(orientation:portrait){.toque{align-items:flex-start}}
+</style></head><body data-tela="menu">
+<canvas id="tela" width="640" height="430" role="img" aria-label="Jogo Grau Zero. Use as setas e Enter para navegar no menu."></canvas>
+<p id="erro" hidden>Este jogo precisa de WebGL 2. Ative a aceleração gráfica do navegador ou recarregue a página.</p>
+<div class="b"><button data-b="esq" aria-label="Virar à esquerda"><svg viewBox="0 0 10 10"><path d="M8 0v10L1 5z"/></svg></button><button data-b="dir" aria-label="Virar à direita"><svg viewBox="0 0 10 10"><path d="M2 0v10l7-5z"/></svg></button><button data-b="al" aria-label="Freio aéreo esquerdo">AR E</button><button data-b="ar" aria-label="Freio aéreo direito">AR D</button><button data-b="fogo">ARMA</button><button data-b="abs">ABSORVER</button><button data-b="brk">FREIO</button><button data-b="pausa">PAUSA</button></div>
+<script src="pista.js"></script><script src="render.js"></script><script src="snes.js"></script><script src="som.js"></script><script src="jogo.js"></script>
+</body></html>
