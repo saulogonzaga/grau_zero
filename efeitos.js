@@ -52,3 +52,16 @@ void main(){vec2 p=floor(gl_FragCoord.xy);float z=zd(p);if(z>9e4){o=vec4(1);retu
 // filtro 4x4 que respeita as bordas e apaga o padrão da amostragem
 const SUAVE_S=HEAD+`uniform sampler2D lz;out vec4 o;float e(vec4 a){return a.b*300.+a.a*300./255.;}
 void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 c=texelFetch(lz,p,0);if(c.b>=1.&&c.a>=1.){o=c;return;}float z=e(c),k=0.;vec2 s=vec2(0);for(int j=-1;j<3;j++)for(int i=-1;i<3;i++){vec4 a=texelFetch(lz,clamp(p+ivec2(i,j),ivec2(0),ivec2(${SW-1},${SH-1})),0);float w=max(0.,1.-abs(e(a)-z)/(.25+z*.05))+1e-4;s+=a.rg*w;k+=w;}o=vec4(s/k,c.ba);}`;
+// ---------- 4. sombra direcional suave ----------
+// mapa de sombra visto da luz, com penumbra que abre conforme a distância até quem faz a sombra
+const LUZDIR=[[-.55,.62,.48],[-.7,.45,-.3],[.3,.8,.45]].map(v=>norm(v)),SR=105,SP=900; // SR: meia largura coberta, em metros; SP: profundidade
+const FSD=`#version 300 es
+precision highp float;in vec2 vuv;flat in vec3 vm;void main(){int m=int(vm.x+.5);if(m==8||m==4||m==11||m==18||m==15)discard;}`;
+const SOMBRA=`uniform highp sampler2DShadow sm;uniform highp sampler2D sd;uniform mat4 LM;uniform float ab;
+float sombra(vec3 w,vec3 n,float ro,bool nave){float nl=dot(n,vec3(LM[0].z,LM[1].z,LM[2].z)*-${(SP/2).toFixed(1)});if(!nave&&nl<.03)return 1.;
+ vec3 q=(LM*vec4(w+n*(nave?.16:.10+.25*(1.-nl)),1.)).xyz*.5+.5;vec2 b=abs(q.xy-.5)*2.;float bo=max(b.x,b.y);if(bo>=1.||q.z>=1.)return 1.;
+ float px=1./float(textureSize(sd,0).x),bl=0.,k=0.;q.z-=.00012;
+ for(int i=0;i<8;i++){float a=(float(i)+ro)*2.399,r=sqrt((float(i)+.5)/8.)*.9/${(SR*2).toFixed(1)}*ab*2.;float d=textureLod(sd,q.xy+vec2(cos(a),sin(a))*r,0.).r;if(d<q.z){bl+=q.z-d;k++;}}
+ if(k<.5)return 1.;float r=clamp(bl/k*${SP.toFixed(1)}*.045*ab,.10,1.8*ab)/${(SR*2).toFixed(1)}+px*.7,s=0.;
+ for(int i=0;i<14;i++){float a=(float(i)+ro)*2.399,t=sqrt((float(i)+.5)/14.)*r;s+=textureLod(sm,vec3(q.xy+vec2(cos(a),sin(a))*t,q.z),0.);}
+ return mix(s/14.,1.,smoothstep(.82,1.,bo));}`;

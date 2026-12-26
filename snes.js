@@ -12,7 +12,7 @@ vec3 team(int t,bool ac,float L){
  if(t==3)return ac?rp(0x383850,0x686c88,0xa0a8c0,0xd8e0e8,0xffffff,L):rp(0x043430,0x086050,0x109070,0x38c890,0xa0f8c0,L);
  return ac?rp(0x402808,0x805818,0xc09030,0xf0c858,0xfff8b0,L):rp(0x38082c,0x701040,0xb01c48,0xe84858,0xff9890,L);}
 void main(){
- vec3 n=normalize(vn);int m=int(vm.x+.5);float dist=length(wp-cam),b=vm.y,em=0.;vec2 u=vuv,tq;vec3 C;float tf;vec4 tx=mat(m,u,tq,tf);
+ vec3 n=normalize(vn);int m=int(vm.x+.5);if(m==11)discard;float dist=length(wp-cam),b=vm.y,em=0.;vec2 u=vuv,tq;vec3 C;float tf;vec4 tx=mat(m,u,tq,tf);
  mat3 tb=base(n,wp,tq);vec2 rx=(tx.rg*2.-1.)*(m==1?.55:m==2?.85:m==3?.6:m==16?.9:TM>0?(b<.1?0.:.38):.8);vec3 nb=normalize(tb*vec3(rx,1.)),lz=TM>0?key:normalize(A==0?vec3(-.55,.62,.48):A==1?vec3(-.7,.45,-.3):vec3(.3,.8,.45));
  float df=max(dot(nb,lz),0.),L=.12+.88*df,rl=df-max(dot(n,lz),0.);float k=floor(vm.z*255.+.5);
  if(TM>0&&(m==0||m==9)){float p=m==9?bar(u.y/1.3,.07):0.;if(b<.1)C=rp(0x081028,0x103868,0x2078a8,0x58c8e8,0xe0ffff,L*1.1);else C=team(TM,b<.45||m==9&&b<.6&&false,L*1.02-p*.35);if(m==9&&b<.55&&b>.4)C=team(TM,false,L*.7);if(m==9&&b<.35&&b>.25)C=team(TM,false,.1);}
@@ -78,7 +78,8 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);float d=texelFetch(gd,p,0).r;if(d>=.9
  float a=texelFetch(g1,p,0).a,z=700./(1400.-d*1399.5);vec4 g=texelFetch(g0,p,0);vec2 l=luz(p,z);
  // luz indireta (oclusão) puxa para o tom frio da pista; o que emite luz não escurece
  float ve=(1.-smoothstep(.15,.5,g.a))*exp(-z/420.);vec3 fr=A==0?vec3(.42,.32,.62):A==1?vec3(.34,.28,.58):vec3(.28,.40,.58);
- g.rgb*=mix(vec3(1),mix(fr*.55,vec3(1),l.x),ve);
+ if(a>.9)l=mix(l,vec2(1),vec2(.5,.35));
+ g.rgb*=mix(vec3(1),mix(fr*.55,vec3(1),l.x)*mix(fr*(A==2?1.2:.9),vec3(1),l.y),ve);
  o=vec4(g.rgb,a>.9?(z<28.?1.:.8):a>.7?.6:0.);}`;
 const RES_S=K=>HEAD+`uniform sampler2D src,hud,lut;uniform float boost,rain;out vec4 o;const int K=${K},K2=K*K;const ivec2 LIMI=ivec2(${SW*K-1},${SH*K-1});
 int corpo(ivec2 p,out int n){int c=0;n=0;for(int j=0;j<K;j++)for(int i=0;i<K;i++){float a=texelFetch(src,clamp(p*K+ivec2(i,j),ivec2(0),LIMI),0).a;if(a>.95)c++;if(a>.5)n++;}return c;}
