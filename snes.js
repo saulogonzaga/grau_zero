@@ -1,6 +1,5 @@
 // Visual SNES: cena colorida renderizada em SK vezes 640x430 e reduzida com paleta fixa por pista,
 // contorno nos sprites e HUD próprio. Usa HEAD, VS e QV de render.js.
-const SW=640,SH=430,U=2; // U: o HUD é desenhado em 320x215 unidades de 2 pixels
 const FS_S=HEAD+`in vec3 vn,wp;in vec2 vuv;flat in vec3 vm;uniform vec3 cam,key;uniform sampler2D atlas;uniform float ID;uniform int TM;
 layout(location=0)out vec4 o0;layout(location=1)out vec4 o1;
 ${TEXTURA}${RELEVO}float bar(float x,float w){float f=fwidth(x),d=abs(fract(x)-.5);return mix(clamp((w*.5-d)/max(f,1e-4)+.5,0.,1.),w,smoothstep(.35,.9,f));}
@@ -43,8 +42,8 @@ void main(){
  if(em<.2&&m!=11&&m!=14){vec2 g=m==1?vec2(.34,.30):m==2?vec2(.30,.24):m==3?vec2(.16,.20):m==16?vec2(.45,.25):m==7?vec2(.3,.3):TM>0?vec2(b<.1?0.:.16,.05):vec2(.26,.22);float q=(tx.b-.5)*g.x*2.+(tx.a-.5)*g.y;C*=1.+floor(q*12.+.5)/12.;
   if(m==1||m==2||m==7||m==8){if(m==8)rl=dot(nb-n,normalize(cam-wp+vec3(0,6,0)));C*=1.+clamp(floor(rl*(m==1?1.5:1.7)*10.+.5)/10.,-.5,.6);}}
  float fg=(1.-exp(-dist/(A==0?520.:A==1?700.:430.)))*(em>.6?.5:em>.2?.7:1.);fg=floor(fg*7.)/7.;vec3 HZ=hx(A==0?0xe88878:A==1?0x604888:0x24586c);C=mix(C,HZ,fg*(A==1?.8:.92));if(m==7)C=mix(C,HZ,smoothstep(80.,700.,dist)*.6);
- o0=vec4(C,ID>0.?ID:vm.z);o1=vec4(n*.5+.5,TM>0?(m==4?.8:.95):em*.4);}`;
-const SKY_S=HEAD+`uniform sampler2D g0,g1,gd;uniform vec2 R;uniform vec3 cR,cU,cF,sunA;uniform vec2 tf;out vec4 o;
+ o0=vec4(C,em);o1=vec4(n*.5+.5,TM>0?(m==4?.8:.95):em*.4);}`;
+const SKY_S=K=>HEAD+`uniform sampler2D g0,g1,gd,lz;uniform vec2 R;uniform vec3 cR,cU,cF,sunA;uniform vec2 tf;out vec4 o;
 vec3 hx(int h){return vec3(h>>16&255,h>>8&255,h&255)/255.;}
 float fbm(vec2 p){return no(p)*.5+no(p*2.1+7.)*.27+no(p*4.3+3.)*.15+no(p*9.1)*.08;}
 vec3 gr(float t){vec3 c[8];
@@ -73,8 +72,14 @@ vec3 sky(vec3 d){float el=d.y/max(length(d.xz),.05),az=atan(d.x,d.z),x=az-atan(s
   float bm=abs(sin(az*3.+sin(T*.25)*1.2+el*.6));if(bm<.03*(.3+el))C=mix(C,hx(0xb8f0e0),.32);
   C=city(C,X,el,9.0718,.24,1.,hx(0x204c5c),hx(0x2c6470),hx(0x90e0d0));C=city(C,X,el,6.5254,.17,7.,hx(0x102838),hx(0x183c4c),hx(0xf8d070));if(el<0.)C=hx(0x102838);}
  return C;}
+// amplia a passada de luz escolhendo os vizinhos de mesma profundidade
+vec2 luz(ivec2 p,float z){ivec2 b=p/${K};vec2 s=vec2(0);float k=0.;for(int j=0;j<2;j++)for(int i=0;i<2;i++){ivec2 q=clamp(b+ivec2(i,j)*((p%${K})*2-${K-1}),ivec2(0),ivec2(${SW-1},${SH-1}));vec4 a=texelFetch(lz,q,0);float w=max(0.,1.-abs(a.b*300.+a.a*300./255.-min(z,299.))/(.2+z*.04))*(i+j==0?3.:1.)+1e-4;s+=a.rg*w;k+=w;}return s/k;}
 void main(){ivec2 p=ivec2(gl_FragCoord.xy);float d=texelFetch(gd,p,0).r;if(d>=.999999){vec2 q=(gl_FragCoord.xy/R*2.-1.)*tf;o=vec4(sky(normalize(cF+cR*q.x+cU*q.y)),0.);return;}
- float a=texelFetch(g1,p,0).a,z=700./(1400.-d*1399.5);o=vec4(texelFetch(g0,p,0).rgb,a>.9?(z<28.?1.:.8):a>.7?.6:0.);}`;
+ float a=texelFetch(g1,p,0).a,z=700./(1400.-d*1399.5);vec4 g=texelFetch(g0,p,0);vec2 l=luz(p,z);
+ // luz indireta (oclusão) puxa para o tom frio da pista; o que emite luz não escurece
+ float ve=(1.-smoothstep(.15,.5,g.a))*exp(-z/420.);vec3 fr=A==0?vec3(.42,.32,.62):A==1?vec3(.34,.28,.58):vec3(.28,.40,.58);
+ g.rgb*=mix(vec3(1),mix(fr*.55,vec3(1),l.x),ve);
+ o=vec4(g.rgb,a>.9?(z<28.?1.:.8):a>.7?.6:0.);}`;
 const RES_S=K=>HEAD+`uniform sampler2D src,hud,lut;uniform float boost,rain;out vec4 o;const int K=${K},K2=K*K;const ivec2 LIMI=ivec2(${SW*K-1},${SH*K-1});
 int corpo(ivec2 p,out int n){int c=0;n=0;for(int j=0;j<K;j++)for(int i=0;i<K;i++){float a=texelFetch(src,clamp(p*K+ivec2(i,j),ivec2(0),LIMI),0).a;if(a>.95)c++;if(a>.5)n++;}return c;}
 void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 s[K2];vec3 C=vec3(0);for(int i=0;i<K2;i++){s[i]=texelFetch(src,p*K+ivec2(i%K,i/K),0);C+=s[i].rgb/float(K2);}int n;corpo(p,n);

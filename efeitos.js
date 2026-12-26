@@ -1,4 +1,5 @@
 // Efeitos do visual SNES, na ordem em que entram na imagem. Os shaders da cena ficam em snes.js e a sequência de passadas em render.js.
+const SW=640,SH=430,U=2; // U: o HUD é desenhado em 320x215 unidades de 2 pixels
 
 // ---------- 1. ruído procedural ----------
 // Texturas geradas por código, sem costura. Camadas: 0 asfalto, 1 concreto em placas, 2 rocha, 3 casco.
@@ -30,3 +31,24 @@ vec4 mat(int m,vec2 u,out vec2 q,out float forca){vec3 p=TM>0?op:wp,a=abs(TM>0?o
 // base tangente tirada das derivadas da posição e da coordenada de textura
 const RELEVO=`mat3 base(vec3 n,vec3 p,vec2 q){vec3 a=dFdx(p),b=dFdy(p);vec2 c=dFdx(q),d=dFdy(q);vec3 x=cross(b,n),y=cross(n,a),t=x*c.x+y*d.x,s=x*c.y+y*d.y;float k=inversesqrt(max(max(dot(t,t),dot(s,s)),1e-20));return mat3(t*k,s*k,n);}
 `;
+// ---------- 3 e 4. passada de luz (640x430): R = oclusão ambiente, G = sombra, BA = profundidade para o filtro ----------
+const LUZ_S=(K,SOMBRA)=>HEAD+`uniform sampler2D gd,g1;uniform vec3 cam,cR,cU,cF;uniform vec2 tf;uniform vec4 nv[8];out vec4 o;
+const ivec2 L=ivec2(${SW*K-1},${SH*K-1});const vec2 S=vec2(${SW},${SH});
+float zd(vec2 p){float d=texelFetch(gd,clamp(ivec2(p)*${K},ivec2(0),L),0).r;return d>=.999999?1e5:700./(1400.-d*1399.5);}
+vec3 vis(vec2 p,float z){return vec3(((p+.5)/S*2.-1.)*tf*z,z);}
+float bay4(ivec2 p){int x=p.x&3,y=p.y&3,v=0;for(int i=0;i<2;i++){int a=x>>i&1,b=y>>i&1;v|=(((a^b)<<1)|b)<<(2*(1-i));}return(float(v)+.5)/16.;}
+${SOMBRA}
+void main(){vec2 p=floor(gl_FragCoord.xy);float z=zd(p);if(z>9e4){o=vec4(1);return;}
+ vec4 g=texelFetch(g1,ivec2(p)*${K},0);vec3 n=normalize(g.xyz*2.-1.),v=vis(p,z),nw=n;bool nave=g.a>.9;n=vec3(dot(n,cR),dot(n,cU),dot(n,cF));
+ vec3 w=cam+cR*v.x+cU*v.y+cF*v.z;float ro=bay4(ivec2(p)),ao=1.;
+ if(z<220.){float s=0.;// espiral em dois alcances: juntas finas (1,2 m) e encontro de paredes (4,5 m)
+  for(int i=0;i<12;i++){float al=i<6?1.2:4.5,t=(float(i%6)+ro)/6.,a=(float(i)+ro)*2.399,r=max(al*t*S.y*.5/(tf.y*z),1.5);if(r>90.)r=90.*t;vec2 q=floor(p+vec2(cos(a),sin(a))*r+.5);if(any(lessThan(q,vec2(0)))||any(greaterThanEqual(q,S)))continue;
+   vec3 d=vis(q,zd(q))-v;float l=dot(d,d);s+=max(dot(d,n)-.03-.004*z,0.)/(l/al+.08*al)*max(0.,1.-l/(al*al*2.5));}
+  ao=1.-clamp(s*.20,0.,.75)*(1.-smoothstep(120.,220.,z));}
+ // naves flutuando sobre a pista: oclusão analítica de esfera achatada
+ if(!nave)for(int i=0;i<8;i++){if(nv[i].w<=0.)continue;vec3 d=nv[i].xyz-w;float l=length(d);if(l<9.)ao*=1.-.62*clamp(max(dot(nw,d)/l,0.)*nv[i].w*nv[i].w/(l*l),0.,1.);}
+ float sb=1.;${SOMBRA?'sb=sombra(w,nw,ro,nave);':''}
+ float e=clamp(z/300.,0.,.999)*255.;o=vec4(ao,sb,floor(e)/255.,fract(e));}`;
+// filtro 4x4 que respeita as bordas e apaga o padrão da amostragem
+const SUAVE_S=HEAD+`uniform sampler2D lz;out vec4 o;float e(vec4 a){return a.b*300.+a.a*300./255.;}
+void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 c=texelFetch(lz,p,0);if(c.b>=1.&&c.a>=1.){o=c;return;}float z=e(c),k=0.;vec2 s=vec2(0);for(int j=-1;j<3;j++)for(int i=-1;i<3;i++){vec4 a=texelFetch(lz,clamp(p+ivec2(i,j),ivec2(0),ivec2(${SW-1},${SH-1})),0);float w=max(0.,1.-abs(e(a)-z)/(.25+z*.05))+1e-4;s+=a.rg*w;k+=w;}o=vec4(s/k,c.ba);}`;
